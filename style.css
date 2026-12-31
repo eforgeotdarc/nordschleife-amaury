@@ -283,3 +283,17 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .defis .hidden, .garage.hidden { display: none; }
 #mCourse { font-size: 15px; }
 body.pari #timeValue{visibility:hidden}
+.garage .bourse{display:flex;gap:14px;align-items:baseline;margin:8px 0}
+.garage .bourse b{font-size:1.5rem;color:#b9f27c}
+.garage .pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:6px 0}
+.garage .epreuves{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.garage .piece,.garage .epreuve{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px;background:#ffffff0d;border:1px solid #ffffff26;border-radius:6px;color:inherit;font:inherit;cursor:pointer}
+.garage .piece:disabled{opacity:.5;cursor:default}
+.garage .piece i,.garage .epreuve i{font-style:normal;color:#ffd35a;letter-spacing:2px}
+.garage small{opacity:.65;font-size:.72rem}
+.garage .piece em{font-style:normal;color:#b9f27c;font-size:.85rem}
+.garage .epreuve.active{border-color:#b9f27c;background:#b9f27c22}
+.garage .chapitre{margin:10px 0 4px;text-transform:uppercase;letter-spacing:.08em;font-size:.75rem;color:#b9f27c}
+.garage .chapitre.ferme{opacity:.45;color:inherit}
+.end-bilan{margin:6px 0 10px;color:#b9f27c}
+.menu-actions.collant{position:sticky;bottom:0;background:#0b120ff2;padding:8px 0;z-index:5}

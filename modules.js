@@ -10,7 +10,8 @@ import { creerDistante, entre } from './distante.js';
 import { creerCourse } from './course-a-deux.js';
 import { VOITURES } from './voitures.js';
 import { creerDefis } from './defis.js';
-import { creerCarriere } from './carriere.js';
+import { creerProgression } from './progression.js';
+import { creerEpreuves } from './epreuves.js';
 import { creerEndurance } from './endurance.js';
 
 const QUALITES = { basse: { ratio: 1, ombre: 0, foret: 500 }, moyenne: { ratio: 1.25, ombre: 1024, foret: 900 }, haute: { ratio: 1.75, ombre: 2048, foret: 1300 } };
@@ -39,8 +40,10 @@ export function brancherModules(api) {
   });
   const effets = creerEffets(api.scene);
   const course = creerCourse(api, message);
-  const carriere = creerCarriere(message);
-  const defis = creerDefis(api, message, carriere);
+  const carriere = creerProgression(message);
+  const enCarriere = () => sessionCfg.mode === 'carriere';
+  const epreuves = creerEpreuves(api, message, carriere);
+  const defis = creerDefis(api, message);
   const endurance = creerEndurance(api, message);
   window.addEventListener('keydown', (e) => {
     if (!endurance.actif || e.target.tagName === 'INPUT') return;
@@ -83,7 +86,6 @@ export function brancherModules(api) {
   const extra = document.createElement('div');
   extra.className = 'defis';
   extra.innerHTML = `<div class="settings-row">
-      <label>Carrière<select id="carriere"><option value="0">Non (toutes les voitures)</option><option value="1">Oui (argent et dégâts)</option></select></label>
       <label class="o-race">Adversaires<select id="niveau"><option value="facile">Faciles</option><option value="moyen" selected>Moyens</option><option value="difficile">Difficiles</option></select></label>
       <label class="o-pari">Mon temps au tour annoncé<input id="annonce" placeholder="ex. 9:30 (vide : automatique)"></label>
     </div>
@@ -92,21 +94,26 @@ export function brancherModules(api) {
     <div class="ligne"><button type="button" class="ghost-btn" id="exporter">EXPORTER MON FANTÔME</button><label class="ghost-btn">IMPORTER UN FANTÔME<input type="file" id="importer" accept=".json" hidden></label><span id="avisFantome"></span></div>`;
   document.querySelector('.sun-row').before(extra);
   const garage = () => {
-    $('garage').classList.toggle('hidden', !carriere.active);
-    if (carriere.active) $('garage').innerHTML = carriere.fichier(api.voiture());
+    const actif = sessionCfg.mode === 'carriere';
+    $('garage').classList.toggle('hidden', !actif);
+    if (actif) $('garage').innerHTML = carriere.html(api.voiture());
+    for (const id of ['lapsSelect', 'durationSelect']) $(id).closest('label').classList.toggle('hidden', actif);
   };
-  carriere.surChange = garage;
   const options = () => extra.querySelectorAll('[class*="o-"]').forEach((el) => el.classList.toggle('hidden', !el.classList.contains('o-' + sessionCfg.mode)));
   $('modeSelect').addEventListener('change', () => setTimeout(options));
-  $('carriere').value = carriere.active ? '1' : '0'; $('carriere').onchange = (e) => { carriere.active = e.target.value === '1'; };
   $('niveau').onchange = (e) => { defis.niveau = e.target.value; };
   $('garage').onclick = (e) => {
-    const a = e.target.dataset?.g, cle = api.voiture();
-    if (a === 'acheter') carriere.acheter(cle);
-    if (a === 'reparer') carriere.reparer(cle);
-    if (a === 'vendre') carriere.vendre(cle);
-    if (a === 'recommencer') carriere.recommencer();
+    const bouton = e.target.closest('[data-a]');
+    if (bouton) { carriere.action(bouton.dataset.a, api.voiture(), bouton.dataset.v); garage(); }
+    e.stopPropagation();
   };
+  $('modeSelect').addEventListener('change', () => setTimeout(() => {
+    // En entrant dans la carrière, on se place sur une voiture que l'on possède.
+    if (enCarriere() && !carriere.possede(api.voiture())) { document.querySelector('.onglets [data-cat="route"]').click(); document.querySelector('.car-card[data-car="puce"]').click(); }
+    garage();
+    // Le bouton de départ reste à portée malgré la liste des épreuves.
+    document.querySelector('.menu-actions').classList.toggle('collant', enCarriere());
+  }));
   document.querySelector('.menu').addEventListener('click', () => setTimeout(garage));
   $('relaisCode').onclick = async () => {
     const code = endurance.code();
@@ -142,25 +149,27 @@ export function brancherModules(api) {
       const m = manettes.lire();
       let c = !m ? clavier : { gaz: Math.max(clavier.gaz, m.gaz), frein: Math.max(clavier.frein, m.frein),
         direction: Math.abs(m.direction) > Math.abs(clavier.direction) ? m.direction : clavier.direction, freinMain: clavier.freinMain || m.freinMain };
-      if (course.bloque || defis.bloque) return { gaz: 0, frein: 1, direction: c.direction, freinMain: 1 };
+      if (course.bloque || defis.bloque || epreuves.bloque) return { gaz: 0, frein: 1, direction: c.direction, freinMain: 1 };
       if (state.mode === 'paused') return { gaz: 0, frein: 0, direction: 0, freinMain: 0 };
       // Suspension abîmée : la voiture tire d'un côté.
-      const tire = carriere.degats(api.voiture()).suspension * 0.12;
+      const tire = enCarriere() ? carriere.degats(api.voiture()).chassis * 0.12 : 0;
       if (tire && Math.abs(car.speed) > 3) c = { ...c, direction: Math.max(-1, Math.min(1, c.direction + tire)) };
       return endurance.commandes(c);
     },
-    fiche: () => carriere.fiche(api.voiture()),
+    fiche: () => (enCarriere() ? carriere.fiche(api.voiture()) : VOITURES[api.voiture()]),
     adherence: (s) => endurance.adherence(s),
-    impact: (vn) => carriere.choc(api.voiture(), vn),
+    impact: (vn) => { if (enCarriere()) carriere.choc(api.voiture(), vn); },
     peutPartir(cle) {
-      if (course.actif || carriere.possede(cle)) return true;
-      $('avisFantome').textContent = 'Carrière : achetez d’abord cette voiture (ou choisissez le Poussin Turbo).';
+      if (course.actif || !enCarriere() || carriere.possede(cle)) return true;
+      $('avisFantome').textContent = 'Carrière : achetez d’abord cette voiture, ou choisissez le Poussin Turbo.';
       return false;
     },
     /** Après le départ d'une session : met en place le mode choisi. */
     defi() {
-      defis.arreter(); endurance.arreter();
+      defis.arreter(); endurance.arreter(); epreuves.arreter();
+      $('endBilan').textContent = '';
       if (course.actif) return;
+      if (enCarriere()) { sessionCfg.laps = 0; sessionCfg.durationMin = 0; epreuves.demarrer(carriere.epreuve); return; }
       if (sessionCfg.mode === 'endurance') { sessionCfg.laps = 0; sessionCfg.durationMin = 0; endurance.demarrer(); message('Mini 24 Heures · 30 minutes · arrêt au stand : à l’arrêt dans la voie des stands'); }
       else {
         sessionCfg.laps = Number($('lapsSelect').value); sessionCfg.durationMin = Number($('durationSelect').value);
@@ -169,14 +178,16 @@ export function brancherModules(api) {
         defis.demarrer(sessionCfg.mode, b === undefined ? a || 0 : a * 60 + b);
       }
     },
-    quitter() { defis.arreter(); endurance.arreter(); },
+    quitter() { defis.arreter(); endurance.arreter(); epreuves.arreter(); },
     pas(h, info, surHerbe) {
       herbe = surHerbe;
       course.pas();
-      defis.pas(h, info, surHerbe, (vn) => carriere.choc(api.voiture(), vn));
+      defis.pas(h, info, surHerbe, () => {});
+      epreuves.pas(h, info, surHerbe);
       endurance.pas(h, info.s);
       if (car.wallContact && !contact) { son.choc(); manettes.vibrer(0.6); }
       contact = car.wallContact;
+      if (enCarriere()) return;   // pièces améliorées : pas de records ni de fantôme
       const tour = chrono.pas(h, info.s, surHerbe, car.speed, api.simNow(),
         () => [car.pos.x, car.pos.y - 0.42, car.pos.z, car.heading, car.solTangage, car.solRoulis, car.dyn.angleRoue, car.wheelAngle, car.brake]);
       state.lapStartTime = chrono.etat.actif ? chrono.etat.debut : state.sessionStart;
@@ -197,7 +208,7 @@ export function brancherModules(api) {
     },
     remiseAZero() { chrono.remiseAZero(); effets.remiseAZero(); },
     depart() { course.presenter(); if (fantome && fantome.cle !== api.voiture()) { fantome.retirer(); fantome = null; } },
-    carte(mm, versMini) { course.carte(mm, versMini); defis.carte(mm, versMini); },
+    carte(mm, versMini) { course.carte(mm, versMini); defis.carte(mm, versMini); epreuves.carte(mm, versMini); },
     image(dt) {
       const V = VOITURES[api.voiture()];
       effets.image(dt, car, herbe);
@@ -206,12 +217,12 @@ export function brancherModules(api) {
       $('mEcart').textContent = e === null ? '' : `${e > 0 ? '+' : '−'}${Math.abs(e / 1000).toFixed(2)} s`;
       if (defis.cacheChrono) $('mEcart').textContent = '';
       $('mEcart').className = e > 0 ? 'rouge' : 'vert';
-      $('mCourse').textContent = course.texte() || endurance.image() || defis.texte();
+      $('mCourse').textContent = course.texte() || epreuves.texte() || endurance.image() || defis.texte();
       document.body.classList.toggle('pari', defis.cacheChrono);
       // Fantôme du meilleur tour, seul en piste.
       const r = adverse && adverse.voiture === api.voiture() ? adverse.record : chrono.record, i = chrono.etat.actif ? (api.simNow() - chrono.etat.debut) / 100 : -1;
       const n = Math.floor(i);
-      if (voirFantome && !course.actif && !defis.cacheChrono && sessionCfg.mode !== 'race' && sessionCfg.mode !== 'trafic' && r?.trace && n >= 0 && n < r.trace.length - 1) {
+      if (voirFantome && !enCarriere() && !course.actif && !defis.cacheChrono && sessionCfg.mode !== 'race' && sessionCfg.mode !== 'trafic' && r?.trace && n >= 0 && n < r.trace.length - 1) {
         if (!fantome) fantome = creerDistante(api, api.voiture(), 0.28);
         fantome.poser(entre(r.trace[n], r.trace[n + 1], i - n));
       } else if (fantome) fantome.mesh.visible = false;

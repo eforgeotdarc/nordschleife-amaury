@@ -7,6 +7,7 @@ import { VOITURES, transmission } from './voitures.js';
 import { nouvelEtat, avancer, PAS } from './physique.js';
 import { creerMenuVoitures } from './menu-voitures.js';
 import { brancherModules } from './modules.js';
+import { embellirSol, varierArbres } from './decor.js';
 
 const ficheVoiture = () => modules.fiche();   // fiche de la voiture, dégâts de carrière compris
 
@@ -30,14 +31,14 @@ try { const c = localStorage.getItem('nord-voiture'); if (VOITURES[c]) selectedC
 const SUN_PRESETS = {
   lever: {
     elevation: 5, azimuth: 32,
-    top: 0x4a7fc4, mid: 0xbfcfe2, bot: 0xf4dcc2,
+    top: 0x2f6fc0, mid: 0x9cc4ea, bot: 0xfbdcc0,
     sunCol: 0xffd6a6, sunPower: 1.1, sun: 0xffd9b0, sunIntensity: 2.5,
     hemiSky: 0xffd6b4, hemiGround: 0x4a5a3c, hemiIntensity: 0.66,
     fog: 0xc9cbd0, exposure: 1.06, clearcoat: 0.58, clearcoatRough: 0.24, env: 1.05,
   },
   matin: {
     elevation: 24, azimuth: 38,
-    top: 0x2f7ed6, mid: 0xbcdcf5, bot: 0xe6f1ee,
+    top: 0x1565c8, mid: 0x78b6ee, bot: 0xd6ecfa,
     sunCol: 0xfff0c8, sunPower: 1.0, sun: 0xfff0d2, sunIntensity: 3.0,
     hemiSky: 0xe2f1ff, hemiGround: 0x4c5c3e, hemiIntensity: 0.78,
     fog: 0xc4d9eb, exposure: 1.08, clearcoat: 0.6, clearcoatRough: 0.16, env: 1.05,
@@ -64,7 +65,7 @@ const SUN_PRESETS = {
     fog: 0xd98a6c, exposure: 0.94, clearcoat: 0.88, clearcoatRough: 0.22, env: 1.28,
   },
 };
-const sessionCfg = { mode: 'free', laps: 3, durationMin: 15, sunPreset: 'lever',
+const sessionCfg = { mode: 'free', laps: 3, durationMin: 15, sunPreset: 'matin',
   aide: undefined }; // aide à la conduite : undefined = celle de la voiture, 0 = aucune, 1 = maximum
 
 // -----------------------------
@@ -139,11 +140,19 @@ const skyMat = new THREE.ShaderMaterial({
       vec3 col = mix(bot, mid, smoothstep(0.455, 0.535, h));
       col = mix(col, top, smoothstep(0.535, 0.76, h));
       float s = max(dot(d, normalize(sunDir)), 0.0);
-      // Nuages : bruit projeté sur un plafond, fondu vers l'horizon.
-      float n = nuages(d.xz / (max(d.y, 0.0) + 0.12) * 1.7);
-      float couv = smoothstep(0.50, 0.78, n) * smoothstep(0.01, 0.14, d.y);
-      vec3 clair = mix(bot, vec3(1.0), 0.45) + sunCol * pow(s, 4.0) * 0.25;
-      col = mix(col, mix(clair, mid * 0.82, smoothstep(0.66, 0.9, n)), couv * 0.85);
+      // Cumulus : bruit projeté sur un plafond, ombré du côté opposé au soleil.
+      vec2 p = d.xz / (max(d.y, 0.0) + 0.16) * 1.5;
+      float n = nuages(p + nuages(p * 2.0) * 0.55);
+      float vers = nuages(p + normalize(sunDir.xz + 0.001) * 0.16 + nuages(p * 2.0) * 0.55);
+      float couv = smoothstep(0.47, 0.66, n) * smoothstep(0.012, 0.11, d.y);
+      float jour = smoothstep(0.02, 0.3, dot(bot, vec3(0.333)));
+      vec3 clair = mix(bot, vec3(1.0), 0.72) * mix(0.16, 1.08, jour) + sunCol * pow(s, 4.0) * 0.3 * sunPower;
+      vec3 ombre = mix(mid, top, 0.35) * mix(0.55, 0.9, jour);
+      float lumiere = clamp(0.62 + (n - vers) * 4.5, 0.0, 1.0);
+      col = mix(col, mix(ombre, clair, lumiere), couv * 0.93);
+      // Voile de cirrus très léger en altitude.
+      float cirrus = smoothstep(0.52, 0.8, nuages(vec2(p.x * 0.5, p.y * 3.2) + 7.0)) * smoothstep(0.1, 0.4, d.y);
+      col = mix(col, clair, cirrus * 0.12);
       col += sunCol * pow(s, 14.0) * 0.28 * sunPower;
       col += sunCol * pow(s, 320.0) * 1.6 * sunPower;
       col += vec3(1.0, 0.95, 0.85) * smoothstep(0.9992, 0.99985, s) * 3.0 * sunPower;
@@ -187,6 +196,8 @@ const worldPromise = (async () => {
   forestRoot = forestGltf.scene;
   configureTrackMaterials(trackRoot);
   configureForest(forestRoot);
+  embellirSol(roadMaterials, groundMaterials);
+  varierArbres(forestRoot);
   scene.add(trackRoot, forestRoot);
   buildMinimapPoints();
   worldReady = true;
@@ -1501,7 +1512,7 @@ function initMenuEvents() {
   });
   $('modeSelect').addEventListener('change', e => {
     sessionCfg.mode = e.target.value;
-    $('sessionModeLabel').textContent = { free: 'ESSAIS LIBRES', race: 'COURSE', trafic: 'TOURISTENFAHRTEN', pari: 'PARI DE CHRONO', endurance: '24 HEURES' }[sessionCfg.mode];
+    $('sessionModeLabel').textContent = { free: 'ESSAIS LIBRES', race: 'COURSE', carriere: 'CARRIÈRE', trafic: 'TOURISTENFAHRTEN', pari: 'PARI DE CHRONO', endurance: '24 HEURES' }[sessionCfg.mode];
   });
   $('lapsSelect').addEventListener('change', e => { sessionCfg.laps = Number(e.target.value); });
   $('durationSelect').addEventListener('change', e => { sessionCfg.durationMin = Number(e.target.value); });

@@ -82,6 +82,7 @@
       <div class="end-card panel">
         <div class="panel-label">FIN DE SESSION</div>
         <div class="end-title" id="endTitle">SESSION TERMINÉE</div>
+        <div id="endBilan" class="end-bilan"></div>
         <div class="end-stats">
           <div><span>TOURS</span><b id="endLaps">0</b></div>
           <div><span>MEILLEUR TOUR</span><b id="endBest">--:--.---</b></div>
@@ -158,6 +159,7 @@
               <label>Mode
                 <select id="modeSelect">
                   <option value="free">Essais libres</option>
+                  <option value="carriere">Carrière : gagner, améliorer, acheter</option>
                   <option value="race">Course contre l'ordinateur</option>
                   <option value="trafic">Touristenfahrten (trafic)</option>
                   <option value="pari">Pari de chrono</option>
@@ -194,8 +196,8 @@
             </div>
             <div class="settings-row sun-row">
               <div class="sun-presets" role="group" aria-label="Éclairage du soleil">
-                <button type="button" data-sun="lever" class="active">Lever</button>
-                <button type="button" data-sun="matin">Matin</button>
+                <button type="button" data-sun="lever">Lever</button>
+                <button type="button" data-sun="matin" class="active">Matin</button>
                 <button type="button" data-sun="midi">Midi</button>
                 <button type="button" data-sun="crepuscule">Crépuscule</button>
               </div>

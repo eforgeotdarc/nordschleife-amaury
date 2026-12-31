@@ -5,7 +5,7 @@ import { VOITURES, CATEGORIES } from './voitures.js';
 const NOMS = ['Margaux', 'Léon', 'Inès', 'Hugo', 'Zoé'];
 const NIVEAUX = { facile: 0.56, moyen: 0.66, difficile: 0.76 };
 
-export function creerDefis(api, message, carriere) {
+export function creerDefis(api, message) {
   let adversaires = [], trafic = [], depart = 0, permis = 12, hors = 0, horsCompte = false, tours = 0, pari = null, fautes = new Map(), temps = 0, arrivee = 0, niveau = 'moyen';
   const nettoyer = () => { [...adversaires, ...trafic].forEach((a) => a.retirer()); adversaires = []; trafic = []; depart = 0; pari = null; tours = 0; arrivee = 0; temps = 0; };
   const format = (ms) => api.formatTime(ms);
@@ -86,19 +86,15 @@ export function creerDefis(api, message, carriere) {
     /** Appelé à chaque tour terminé. */
     tour(t) {
       tours++;
-      carriere.gagner(100, 'tour bouclé');
-      if (trafic.length && permis > 0 && t.valide) carriere.gagner(300, `tour en trafic avec ${permis} points`);
       if (pari) {
         const ecart = Math.abs(t.temps - pari.annonce);
         pari.total += ecart;
         message(`Annoncé ${format(pari.annonce)} · réalisé ${format(t.temps)} · écart ${(ecart / 1000).toFixed(2)} s · total ${(pari.total / 1000).toFixed(2)} s`, ecart < 5000 ? 'vert' : '');
-        if (ecart < 5000 && t.valide) carriere.gagner(250, 'pari gagné');
       }
       const laps = api.sessionCfg.laps;
       if (adversaires.length && laps && tours >= laps && !arrivee) {
         arrivee = 1 + adversaires.filter((a) => a.fini !== null).length;
         message(`ARRIVÉE · vous êtes ${arrivee}${arrivee === 1 ? 'er' : 'e'} sur ${adversaires.length + 1}`, 'vert');
-        carriere.gagner([1000, 600, 300][arrivee - 1] ?? 0, 'podium');
       }
     },
     texte() {

@@ -22,8 +22,8 @@ export function profil(piste, V, marge) {
 }
 
 /** Un adversaire : mêmes pneus et même moteur que le joueur, piloté par l'ordinateur. */
-export function creerAdversaire(api, cle, marge, place, nom) {
-  const piste = api.piste(), V = VOITURES[cle], pr = profil(piste, V, marge), sm = piste.samples, L = piste.metadata.lengthMeters;
+export function creerAdversaire(api, cle, marge, place, nom, fiche) {
+  const piste = api.piste(), V = fiche || VOITURES[cle], pr = profil(piste, V, marge), sm = piste.samples, L = piste.metadata.lengthMeters;
   const P = (i) => sm[((i % pr.n) + pr.n) % pr.n].r;
   const voiture = creerDistante(api, cle), e = nouvelEtat();
   const g = api.sampleAtS(place.s);

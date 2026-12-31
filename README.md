@@ -10,6 +10,9 @@ Manettes Switch en Bluetooth : bouton MANETTES du menu.
 L'un clique « Créer une partie » et envoie le code à 5 caractères, l'autre le tape puis « Rejoindre ». Celui qui a créé donne le départ.
 
 ## Modes
-Essais libres, course contre 5 adversaires, Touristenfahrten (trafic et permis à points), pari de chrono, mini 24 Heures, carrière (argent et dégâts).
+Essais libres, carrière, course contre 5 adversaires, Touristenfahrten (trafic et permis à points), pari de chrono, mini 24 Heures.
+
+## Carrière
+On démarre avec le Poussin Turbo et 600 €. Vingt épreuves courtes (courses, contre-la-montre, sans faute, radar, freinage) sur cinq niveaux. Chaque étoile rapporte de l'argent ; 6 étoiles ouvrent le niveau suivant. Dix pièces à trois crans, des dégâts à réparer, puis d'autres voitures à acheter. Les réglages d'équilibrage sont en tête de progression.js.
 
 Crédits : voir LICENCES.md.
