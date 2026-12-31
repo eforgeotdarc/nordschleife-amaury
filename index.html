@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nordschleife GT3 Sim — Relevé laser & forêt de l'Eifel</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Teko:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="brand-block">
+          <div class="brand-kicker">NÜRBURGRING NORDSCHLEIFE · RELEVÉ LASER 20,8 KM</div>
+          <div class="brand-title">GT3 RACE SIM</div>
+        </div>
+        <div class="session-block">
+          <div class="session-pill"><span class="dot live"></span><span id="sessionModeLabel">ESSAIS LIBRES</span></div>
+          <div id="lapInfo" class="lap-info">TOUR 1 / ∞</div>
+          <div id="sectorInfo" class="sector-info">SECTEUR 1 · MEILLEUR : --:--.---</div>
+          <div id="reverseInfo" class="reverse-info hidden">◀ MARCHE ARRIÈRE</div>
+        </div>
+      </div>
+
+      <div class="hud-left">
+        <div class="panel telemetry">
+          <div class="panel-label">TÉLÉMÉTRIE</div>
+          <div class="telemetry-grid">
+            <div class="tel-item">
+              <span class="tel-value" id="speedValue">0</span>
+              <span class="tel-unit">KM/H</span>
+            </div>
+            <div class="tel-item">
+              <span class="tel-value small" id="gearValue">N</span>
+              <span class="tel-unit">RAPPORT</span>
+            </div>
+            <div class="tel-item">
+              <span class="tel-value small" id="rpmValue">0</span>
+              <span class="tel-unit">RPM</span>
+            </div>
+            <div class="tel-item">
+              <span class="tel-value small" id="timeValue">0:00.000</span>
+              <span class="tel-unit">TEMPS TOUR</span>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row"><span>ACC</span><div class="bar-track"><div id="throttleBar" class="bar-fill throttle"></div></div></div>
+            <div class="bar-row"><span>FREIN</span><div class="bar-track"><div id="brakeBar" class="bar-fill brake"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="panel minimap-panel">
+          <div class="panel-label">TRACE RÉEL · NORDSCHLEIFE</div>
+          <canvas id="minimap" width="240" height="240"></canvas>
+          <div class="map-legend"><span class="legend-dot you"></span>Vous <span class="legend-dot sector"></span>Voie des stands</div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="controls-hint">
+          <span><b>Z / ↑</b> Accélérer</span>
+          <span><b>S / ↓</b> Freiner / reculer (à l'arrêt)</span>
+          <span><b>Q D / ← →</b> Direction</span>
+          <span><b>ESPACE</b> Frein main</span>
+          <span><b>C</b> Caméra</span>
+          <span><b>R</b> Retour en piste</span>
+          <span><b>M</b> Son</span>
+          <span><b>ÉCHAP</b> Pause</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="sessionEnd" class="session-end hidden">
+      <div class="end-card panel">
+        <div class="panel-label">FIN DE SESSION</div>
+        <div class="end-title" id="endTitle">SESSION TERMINÉE</div>
+        <div class="end-stats">
+          <div><span>TOURS</span><b id="endLaps">0</b></div>
+          <div><span>MEILLEUR TOUR</span><b id="endBest">--:--.---</b></div>
+          <div><span>TEMPS TOTAL</span><b id="endTotal">0:00</b></div>
+        </div>
+        <div class="end-actions">
+          <button id="restartBtn" class="start-btn"><span class="start-btn-main">RELANCER</span></button>
+          <button id="backMenuBtn" class="ghost-btn">RETOUR AU MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="pause-card panel">
+        <div class="panel-label">SIMULATION EN PAUSE</div>
+        <div class="pause-title" id="pauseTitle">PAUSE</div>
+        <p class="pause-sub">Physique, voiture, caméra, chronos et temps de session sont entièrement gelés.</p>
+        <div class="pause-state" id="pauseState">FIGÉ · 0 KM/H · TOUR 1</div>
+        <div class="pause-actions">
+          <button id="resumeBtn" class="start-btn">
+            <span class="start-btn-main">REPRENDRE</span>
+            <span class="start-btn-sub">Échap ou Entrée</span>
+          </button>
+          <button id="pauseRestartBtn" class="ghost-btn">RÉINITIALISER LA VOITURE</button>
+          <button id="pauseMenuBtn" class="ghost-btn">RETOUR À L'ACCUEIL</button>
+        </div>
+        <div class="pause-hint"><b>Z / ↑</b> Accélérer · <b>S / ↓</b> Freiner puis reculer à l'arrêt · <b>Q D / ← →</b> Diriger · <b>C</b> Caméra · <b>R</b> Réinitialiser · <b>ÉCHAP</b> Reprendre</div>
+      </div>
+    </div>
+
+    <div id="menu" class="menu">
+      <div class="menu-bg-grid"></div>
+      <div class="menu-shell">
+        <div class="menu-col-left">
+          <header class="menu-header">
+            <p class="eyebrow">SIMULATION 3D / EIFEL / ALLEMAGNE / LASER-SCAN 2025-2026</p>
+            <h1><span class="green">NORDSCHLEIFE</span> GT3</h1>
+            <p class="subhead">20,778 km de relevé laser réel : bosses, vibreurs, dévers, 116 000 arbres et 78 000 touffes d'herbe. Onze voitures au caractère bien trempé, seul contre votre record ou à deux à distance.</p>
+          </header>
+
+          <section class="car-select panel">
+            <div class="panel-label">CHOIX DU VÉHICULE — 4 SILHOUETTES 3D DISTINCTES</div>
+            <div class="car-cards">
+              <button class="car-card" data-car="porsche" id="card-porsche">
+                <div class="car-card-top"><span class="car-make">GT3 DE COURSE · FALCON GT</span><span class="car-badge">N°27</span></div>
+                <div class="car-name">Falcon GT · Aileron & appuis</div>
+                <div class="car-livery">falcon_gt_v2 — livrée bleu nuit & rouge</div>
+                <div class="car-specs"><span>565 ch</span><span>1 300 kg</span><span>Aérodynamique</span></div>
+              </button>
+              <button class="car-card" data-car="bmw" id="card-bmw">
+                <div class="car-card-top"><span class="car-make">BERLINE GT · COMET RS</span><span class="car-badge">N°48</span></div>
+                <div class="car-name">Comet RS · Toit haut</div>
+                <div class="car-livery">comet_rs_v2 — livrée violette & turquoise</div>
+                <div class="car-specs"><span>590 ch</span><span>1 380 kg</span><span>Bi-Turbo</span></div>
+              </button>
+              <button class="car-card selected" data-car="amg" id="card-amg">
+                <div class="car-card-top"><span class="car-make">COUPÉ SPORT · LYNX R</span><span class="car-badge">N°64</span></div>
+                <div class="car-name">Lynx R · Long nez & ducktail</div>
+                <div class="car-livery">lynx_r_v2 — livrée argent & rouge</div>
+                <div class="car-specs"><span>570 ch</span><span>1 390 kg</span><span>V8 atmosphérique</span></div>
+              </button>
+              <button class="car-card" data-car="audi" id="card-audi">
+                <div class="car-card-top"><span class="car-make">SUV ENDURANCE · ORCA S</span><span class="car-badge">N°52</span></div>
+                <div class="car-name">Orca S · Garde haute</div>
+                <div class="car-livery">orca_s_v2 — livrée noire & vert acide</div>
+                <div class="car-specs"><span>585 ch</span><span>1 390 kg</span><span>Roue haute</span></div>
+              </button>
+            </div>
+          </section>
+
+          <section class="session-settings panel">
+            <div class="panel-label">PARAMÈTRES DE SESSION</div>
+            <div class="settings-row">
+              <label>Mode
+                <select id="modeSelect">
+                  <option value="free">Essais libres</option>
+                  <option value="race">Course contre l'ordinateur</option>
+                  <option value="trafic">Touristenfahrten (trafic)</option>
+                  <option value="pari">Pari de chrono</option>
+                  <option value="endurance">Mini 24 Heures</option>
+                </select>
+              </label>
+              <label>Tours
+                <select id="lapsSelect">
+                  <option value="0">Illimités</option>
+                  <option value="1">1 tour</option>
+                  <option value="2">2 tours</option>
+                  <option value="3" selected>3 tours</option>
+                  <option value="5">5 tours</option>
+                  <option value="10">10 tours</option>
+                </select>
+              </label>
+              <label>Durée
+                <select id="durationSelect">
+                  <option value="0">Illimitée</option>
+                  <option value="5">5 min</option>
+                  <option value="15" selected>15 min</option>
+                  <option value="30">30 min</option>
+                  <option value="60">60 min</option>
+                  <option value="120">120 min</option>
+                </select>
+              </label>
+              <label>Aides
+                <select id="aideSelect">
+                  <option value="1">Débutant</option>
+                  <option value="" selected>Normal</option>
+                  <option value="0">Expert (glisse)</option>
+                </select>
+              </label>
+            </div>
+            <div class="settings-row sun-row">
+              <div class="sun-presets" role="group" aria-label="Éclairage du soleil">
+                <button type="button" data-sun="lever" class="active">Lever</button>
+                <button type="button" data-sun="matin">Matin</button>
+                <button type="button" data-sun="midi">Midi</button>
+                <button type="button" data-sun="crepuscule">Crépuscule</button>
+              </div>
+            </div>
+            <div class="menu-actions">
+              <button id="startBtn" class="start-btn">
+                <span class="start-btn-main">LANCER LA SESSION</span>
+                <span class="start-btn-sub">Entrer sur la Nordschleife</span>
+              </button>
+              <div class="menu-note" id="worldStatus">Chargement du circuit laser-scan et de la forêt de l'Eifel…</div>
+            </div>
+          </section>
+        </div>
+
+        <div class="menu-col-right">
+          <div class="preview-stage">
+            <div class="preview-hud-top">
+              <span class="preview-tag">APERÇU 3D TEMPS RÉEL</span>
+              <span class="preview-car-name" id="previewCarName">GRAND NEZ · N°64</span>
+            </div>
+            <canvas id="preview"></canvas>
+            <div class="preview-hud-bottom">
+              <span id="previewDetail">Coupé sport · nez long · livrée argent & rouge · HDRI lever de soleil</span>
+              <span class="preview-hint">Choisissez une voiture</span>
+            </div>
+          </div>
+
+          <section class="track-info panel">
+            <div class="panel-label">CIRCUIT & SOURCES RÉELLES</div>
+            <div class="track-name">Nürburgring — Nordschleife</div>
+            <ul class="track-stats">
+              <li><span class="stat-label">Longueur laser</span><span class="stat-value">20,778 km</span></li>
+              <li><span class="stat-label">Virages</span><span class="stat-value">68</span></li>
+              <li><span class="stat-label">Dénivelé</span><span class="stat-value">297,9 m</span></li>
+              <li><span class="stat-label">Arbres / buissons</span><span class="stat-value">116 006</span></li>
+              <li><span class="stat-label">Touffes d'herbe</span><span class="stat-value">78 208</span></li>
+            </ul>
+            <div class="ref-block">
+              <div class="ref-title">Sources et licences</div>
+              <div class="ref-links">
+                <a href="https://librecorsa.org" target="_blank" rel="noopener">Circuit laser-scan & forêt : LibreCorsa / Alp Yalay — https://librecorsa.org (CC BY-NC-SA 4.0)</a>
+                <a href="https://librecorsa.org/cars" target="_blank" rel="noopener">Base & roues 3D : LC-GT3 (lc-gt3) by LibreCorsa (AGPL-3.0)</a>
+                <a href="https://polyhaven.com/a/aarfontein_sunrise" target="_blank" rel="noopener">HDRI lever de soleil & textures PBR : Poly Haven / ambientCG (CC0)</a>
+              </div>
+              <p class="ref-note">Relevé laser de Rhénanie-Palatinate (mars 2025) par Alp Yalay / LibreCorsa. Jeu familial, sans usage commercial. Marques et voitures imaginaires.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="menu-footer">
+        <span>Relevé laser réel · forêt dense · herbe & pousses · reflets solaires</span>
+        <span class="footer-right">Clavier requis</span>
+      </footer>
+    </div>
+
+    <div id="loading" class="loading">
+      <div class="loading-inner">
+        <div class="loading-title">CHARGEMENT DU CIRCUIT LASER-SCAN</div>
+        <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+        <div class="loading-sub" id="loadingSub">Chargement des données réelles de la Nordschleife…</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
