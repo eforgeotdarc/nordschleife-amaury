@@ -11,7 +11,7 @@
 // Braquage, vitesse latérale vy et lacet positifs vers la GAUCHE.
 import { adherenceLaterale, freinageMax, transmission } from './voitures.js';
 
-export const EMPATTEMENT = 2.7, BRAQUAGE_MAX = 0.52, PAS = 1 / 240;
+export const EMPATTEMENT = 2.7, BRAQUAGE_MAX = 0.62, PAS = 1 / 240;
 const G = 9.81, C = 1.28, ANGLE_PIC = 0.12, B = Math.tan(Math.PI / 2 / C) / ANGLE_PIC;
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -87,13 +87,18 @@ export function avancer(e, V, cmd, sol, h = PAS) {
   const vxa = Math.max(2.5, Math.abs(e.vx));
   e.deriveAvant = Math.atan2(e.vy + a * e.lacet, vxa) - d * sens;
   e.deriveArriere = Math.atan2(e.vy - b * e.lacet, vxa);
-  const yAv = pneu(e.deriveAvant, maxAv * resteAv), yAr = pneu(e.deriveArriere, maxAr * resteAr);
+  // Au pas, l'angle de dérive n'a pas de sens : sans ce fondu, les pneus avant braqués
+  // freinent la voiture au point de l'immobiliser.
+  const roule = borne((Math.abs(e.vx) - 1) / 5, 0, 1);
+  const yAv = pneu(e.deriveAvant, maxAv * resteAv) * roule, yAr = pneu(e.deriveArriere, maxAr * resteAr) * roule;
   e.glisseAvant = Math.abs(e.deriveAvant) / ANGLE_PIC; e.glisseArriere = Math.abs(e.deriveArriere) / ANGLE_PIC;
 
   // --- Résistances ------------------------------------------------------------
   let res = t.drag * 1 + Math.min(1, v / 0.5) * sens * t.rolling + G * sol.pente * 0.95;
   if (sol.herbe) res += sens * Math.min(1, v / 0.5) * (1.2 + Math.min(3.0, v * 0.05));
-  const ax = mAv * Math.cos(d) - yAv * Math.sin(d) + mAr - res;
+  // Braquer ralentit moins à basse vitesse (la voiture reste vive en épingle).
+  const frotte = borne(Math.abs(e.vx) / 35, 0.3, 1);
+  const ax = mAv * Math.cos(d) - yAv * Math.sin(d) * frotte + mAr - res;
   const ay = yAv * Math.cos(d) + mAv * Math.sin(d) + yAr;
   const iz = a * b * 1.05;                                        // inertie de lacet / masse
 
@@ -110,6 +115,14 @@ export function avancer(e, V, cmd, sol, h = PAS) {
   if (lent > 0) {
     const r = e.vx / L * Math.tan(d), kk = Math.min(1, h * 14 * lent);
     e.lacet += (r - e.lacet) * kk; e.vy += (r * b - e.vy) * kk;
+  }
+  // Maniabilité : à basse et moyenne vitesse, la voiture suit franchement le volant.
+  // Sans effet en mode Expert, au frein à main ou quand l'arrière est déjà parti.
+  if (aide > 0 && !cmd.freinMain && e.vx > 1.5) {
+    const poids = borne(1 - (e.vx - 14) / 28, 0.25, 1) * (1 - borne(e.glisseArriere - 1.1, 0, 1));
+    const maxi = gripTotal * 1.3 / e.vx;
+    const r = borne(e.vx / L * Math.tan(d), -maxi, maxi), kk = Math.min(1, h * 7 * poids);
+    e.lacet += (r - e.lacet) * kk; e.vy += (r * b * borne(1 - (e.vx - 4) / 12, 0.25, 1) - e.vy) * kk;
   }
   const inerte = cmd.gaz < 0.05 && v < 0.35;
   if (inerte || (vx0 * e.vx < 0 && cmd.frein > 0.2 && !cmd.marcheArriere)) { e.vx = 0; e.vy = 0; e.lacet = 0; }
