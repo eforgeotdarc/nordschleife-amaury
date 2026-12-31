@@ -297,3 +297,12 @@ body.pari #timeValue{visibility:hidden}
 .garage .chapitre.ferme{opacity:.45;color:inherit}
 .end-bilan{margin:6px 0 10px;color:#b9f27c}
 .menu-actions.collant{position:sticky;bottom:0;background:#0b120ff2;padding:8px 0;z-index:5}
+
+/* Pilote du joueur et histoires des voitures */
+.histoire-auto { margin: 10px 0 0; font-size: 13px; line-height: 1.5; font-style: italic; opacity: 0.85; }
+.persos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.perso { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 10px; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; background: rgba(255,255,255,0.04); color: inherit; font: inherit; cursor: pointer; }
+.perso:hover { border-color: #3ddc84; }
+.perso span, .fiche-pilote span { font-size: 12px; line-height: 1.45; opacity: 0.85; }
+.perso small, .fiche-pilote small { font-size: 11px; opacity: 0.7; }
+.fiche-pilote { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }

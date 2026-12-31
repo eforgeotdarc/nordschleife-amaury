@@ -48,13 +48,15 @@ export function creerEpreuves(api, message, progression) {
 
   function terminer(etoiles, titre, detail) {
     fini = true;
-    const { gain, chapitre } = progression.resultat(ep, etoiles, !titre.startsWith('ÉCHEC'));
+    const { gain, chapitre, grade } = progression.resultat(ep, etoiles, !titre.startsWith('ÉCHEC'));
     const bilan = `${titre} ${'★'.repeat(etoiles)}${'☆'.repeat(3 - etoiles)}`;
-    message(`${detail} · +${gain} €${chapitre ? ` · niveau ${chapitre} débloqué !` : ''}`, etoiles ? 'vert' : 'rouge');
+    const suite = `${grade ? ` · vous passez ${grade} !` : ''}${chapitre ? ` · niveau ${chapitre} débloqué !` : ''}`;
+    const mot = progression.replique(etoiles ? 'victoire' : 'defaite');
+    message(`${detail} · +${gain} €${suite}`, etoiles ? 'vert' : 'rouge');
     carte = `${detail} · +${gain} €`;
     api.terminer(bilan);
     const fin = document.getElementById('endBilan');
-    if (fin) fin.textContent = `${detail} · vous gagnez ${gain} €${chapitre ? ` · niveau ${chapitre} débloqué !` : ''}`;
+    if (fin) fin.textContent = `${detail} · vous gagnez ${gain} €${suite}${mot ? ` · ${mot}` : ''}`;
   }
 
   return {
@@ -84,7 +86,7 @@ export function creerEpreuves(api, message, progression) {
     arreter: retirer,
     pas(h, info, herbe) {
       if (!ep || fini) return;
-      if (depart) { if (performance.now() < depart) return; depart = 0; message('PARTEZ !', 'vert'); }
+      if (depart) { if (performance.now() < depart) return; depart = 0; message(`PARTEZ ! ${progression.replique('depart')}`, 'vert'); }
       const L = api.piste().metadata.lengthMeters, { car } = api;
       temps += h;
       let d = info.s - sPrec; if (d > L / 2) d -= L; if (d < -L / 2) d += L;

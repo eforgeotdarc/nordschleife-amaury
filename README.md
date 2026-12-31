@@ -16,3 +16,7 @@ Essais libres, carrière, course contre 5 adversaires, Touristenfahrten (trafic 
 On démarre avec le Poussin Turbo et 600 €. Vingt épreuves courtes (courses, contre-la-montre, sans faute, radar, freinage) sur cinq niveaux. Chaque étoile rapporte de l'argent ; 6 étoiles ouvrent le niveau suivant. Dix pièces à trois crans, des dégâts à réparer, puis d'autres voitures à acheter. Les réglages d'équilibrage sont en tête de progression.js.
 
 Crédits : voir LICENCES.md.
+
+## Pilotes
+
+En carrière, on choisit un jeune pilote amateur (cinq caractères, fichier `joueur.js`). Les étoiles font monter le grade ; chaque grade donne un point à placer (freinage, maîtrise, sang-froid, affaires). Les bonus ne s’appliquent qu’en carrière.

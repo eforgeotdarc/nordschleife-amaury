@@ -12,13 +12,14 @@ function barres(v) {
 
 export function creerMenuVoitures(choisie, surChoix) {
   const zone = document.querySelector('.car-select');
-  zone.innerHTML = '<div class="panel-label">CHOIX DU VÉHICULE</div><div class="onglets"></div><div class="car-cards"></div>';
+  zone.innerHTML = '<div class="panel-label">CHOIX DU VÉHICULE</div><div class="onglets"></div><div class="car-cards"></div><p class="histoire-auto" id="histoireAuto"></p>';
   const onglets = zone.querySelector('.onglets'), cartes = zone.querySelector('.car-cards');
   const $ = (id) => document.getElementById(id);
   function detail(cle) {
     const v = VOITURES[cle];
     $('previewCarName').textContent = `${v.nom.toUpperCase()} · N°${v.numero}`;
     $('previewDetail').textContent = v.particularite;
+    $('histoireAuto').textContent = `${v.nom} : ${v.histoire}`;
   }
   function categorie(c) {
     onglets.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.cat === c));

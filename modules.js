@@ -160,6 +160,7 @@ export function brancherModules(api) {
     adherence: (s) => endurance.adherence(s),
     impact: (vn) => { if (enCarriere()) carriere.choc(api.voiture(), vn); },
     peutPartir(cle) {
+      if (!course.actif && enCarriere() && !carriere.pilote) { $('avisFantome').textContent = 'Carrière : choisissez d’abord votre pilote.'; return false; }
       if (course.actif || !enCarriere() || carriere.possede(cle)) return true;
       $('avisFantome').textContent = 'Carrière : achetez d’abord cette voiture, ou choisissez le Poussin Turbo.';
       return false;
