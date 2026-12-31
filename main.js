@@ -7,7 +7,7 @@ import { VOITURES, transmission } from './voitures.js';
 import { nouvelEtat, avancer, PAS } from './physique.js';
 import { creerMenuVoitures } from './menu-voitures.js';
 import { brancherModules } from './modules.js';
-import { embellirSol, varierArbres } from './decor.js';
+import { embellirSol, varierArbres, releverArbres, relieferArbres, ombrer } from './decor.js';
 
 const ficheVoiture = () => modules.fiche();   // fiche de la voiture, dégâts de carrière compris
 
@@ -181,6 +181,7 @@ gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
 let trackData = null, trackRoot = null, forestRoot = null;
 let roadMaterials = [], paintMaterials = [], groundMaterials = [];
+const asphaltes = new Map();
 const forestGroups = [];
 let worldReady = false;
 
@@ -198,6 +199,8 @@ const worldPromise = (async () => {
   configureForest(forestRoot);
   embellirSol(roadMaterials, groundMaterials);
   varierArbres(forestRoot);
+  releverArbres(forestRoot);
+  relieferArbres(forestRoot);
   scene.add(trackRoot, forestRoot);
   buildMinimapPoints();
   worldReady = true;
@@ -733,6 +736,9 @@ function configureTrackMaterials(root) {
     obj.receiveShadow = /Road_|Runoff|Grass|ground|terrain|Kerb|Line/.test(obj.name);
     obj.frustumCulled = true;
     for (const m of mats) {
+      // Les dalles suivantes d'un même asphalte reprennent le matériau déjà refait.
+      const refait = asphaltes.get(m);
+      if (refait) { obj.material = Array.isArray(obj.material) ? obj.material.map(x => x === m ? refait : x) : refait; continue; }
       if (!m.userData._patched) {
         m.userData._patched = true;
         if (m.map) {
@@ -743,7 +749,7 @@ function configureTrackMaterials(root) {
           // Clean, coherent tarmac: neutral grey with morning-dew clearcoat,
           // clearly separated from green grass and white lane markings.
           const baseCol = m.color ? m.color.clone() : new THREE.Color(0xbbbbbb);
-          if (/asphalt/i.test(m.name)) baseCol.multiplyScalar(0.72);
+          if (/asphalt/i.test(m.name)) baseCol.multiplyScalar(0.92);
           else baseCol.multiplyScalar(0.84);
           const pm = new THREE.MeshPhysicalMaterial({
             name: m.name, color: baseCol, map: m.map,
@@ -753,12 +759,13 @@ function configureTrackMaterials(root) {
             emissive: m.emissive, emissiveMap: null, emissiveIntensity: 0,
             vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity,
             alphaTest: m.alphaTest, side: m.side, flatShading: m.flatShading,
-            roughness: /asphalt/i.test(m.name) ? 0.5 : 0.56, metalness: 0.03,
+            roughness: /asphalt/i.test(m.name) ? 0.68 : 0.72, metalness: 0.02,
             envMapIntensity: 1.0,
             clearcoat: /asphalt/i.test(m.name) ? 0.58 : 0.26,
             clearcoatRoughness: /asphalt/i.test(m.name) ? 0.24 : 0.2,
           });
           roadMaterials.push(pm);
+          asphaltes.set(m, pm);
           if (Array.isArray(obj.material)) obj.material = obj.material.map(x => x === m ? pm : x);
           else obj.material = pm;
         } else if (/road_line_paint|kerb_paint|kerb_concrete|kerb_rows/i.test(m.name)) {
@@ -965,10 +972,11 @@ function applySun() {
   renderer.toneMappingExposure = p.exposure;
   for (const m of roadMaterials) {
     // Asphalte humide du petit matin : le clearcoat pilote les reflets du soleil.
-    m.clearcoat = p.clearcoat;
+    m.clearcoat = p.clearcoat * 0.16;
     m.clearcoatRoughness = p.clearcoatRough;
-    m.envMapIntensity = 0.85 * p.env;
+    m.envMapIntensity = 0.3 * p.env;
   }
+  ombrer(dir);
   for (const m of paintMaterials) m.envMapIntensity = 1.15 * p.env;
   for (const m of groundMaterials) m.envMapIntensity = 0.85 * p.env;
   if (car.mesh) car.mesh.traverse(o => {

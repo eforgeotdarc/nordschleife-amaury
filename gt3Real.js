@@ -1,3 +1,4 @@
+import { refleter } from './decor.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -212,7 +213,7 @@ export function makeGT3Car(specKey) {
     const [z, y] = model.userData.capot;
     root.userData.hoodCamZ = z; root.userData.hoodCamY = y + 0.34 - 0.42;
   }
-  return root;
+  return refleter(root);
 }
 
 // Sens de rotation : X local pour rouler, Y local pour braquer les roues avant.
